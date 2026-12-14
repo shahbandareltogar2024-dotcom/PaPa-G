@@ -1,0 +1,1 @@
+You've used all your credits. Kindly visit this page to add more: [upgrade](https://www.genspark.ai/pricing?fromurl=credit_exhausted)

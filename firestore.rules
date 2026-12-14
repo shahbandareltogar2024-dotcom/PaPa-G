@@ -1,0 +1,422 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWarehouse(w) {
+      return w in ['WH12', 'WH37'];
+    }
+
+    function isValidAccount(a) {
+      return a in ['SHAHBANDAR', 'FLEX_12', 'ULTIMATE_SUPPLY', 'MRKT4D', 'B_DAS'];
+    }
+
+    function isValidAccountForWarehouse(w, a) {
+      return (w == 'WH12' && a in ['SHAHBANDAR', 'FLEX_12']) ||
+             (w == 'WH37' && a in ['ULTIMATE_SUPPLY', 'MRKT4D', 'B_DAS']);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+             data.preferredLanguage in ['ar', 'en'] &&
+             data.activeRole in ['ADMIN', 'WAREHOUSE', 'TREASURY', 'PURCHASING', 'PACKAGING'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInventoryItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
+             data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 160 &&
+             data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 160 &&
+             data.familyGroup is string && data.familyGroup.size() >= 1 && data.familyGroup.size() <= 80 &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.systemQty is int && data.systemQty >= 0 && data.systemQty <= 1000000 &&
+             data.physicalQty is int && data.physicalQty >= 0 && data.physicalQty <= 1000000 &&
+             data.minThreshold is int && data.minThreshold >= 0 && data.minThreshold <= 100000 &&
+             data.costEgp is number && data.costEgp >= 0 &&
+             data.amazonPriceEgp is number && data.amazonPriceEgp >= 0 &&
+             data.noonPriceEgp is number && data.noonPriceEgp >= 0 &&
+             data.jumiaPriceEgp is number && data.jumiaPriceEgp >= 0 &&
+             data.channelSyncStatus is string && data.channelSyncStatus.size() >= 1 && data.channelSyncStatus.size() <= 40 &&
+             data.active is bool &&
+             (!('asin' in data) || (data.asin is string && data.asin.size() <= 32)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStockMovement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
+             data.itemNameAr is string && data.itemNameAr.size() >= 1 && data.itemNameAr.size() <= 160 &&
+             data.itemNameEn is string && data.itemNameEn.size() >= 1 && data.itemNameEn.size() <= 160 &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.movementType in ['IN', 'OUT', 'TRANSFER', 'RETURN'] &&
+             data.qty is int && data.qty >= 1 && data.qty <= 100000 &&
+             data.preLogged is bool &&
+             data.returnClassification in ['NONE', 'RESELLABLE', 'DAMAGED', 'NEEDS_ASSEMBLY'] &&
+             data.referenceNo is string && data.referenceNo.size() >= 1 && data.referenceNo.size() <= 80 &&
+             data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+             data.performedBy is string && data.performedBy.size() >= 1 && data.performedBy.size() <= 120 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustodyEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.entryType in ['FUNDING', 'ADDITION', 'SETTLEMENT', 'TRANSFER_FEE'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 200 &&
+             data.amountEgp is number && data.amountEgp >= 0 && data.amountEgp <= 10000000 &&
+             data.transferFeeEgp is number && data.transferFeeEgp >= 0 && data.transferFeeEgp <= 20 &&
+             data.outbound is bool &&
+             data.receiptRef is string && data.receiptRef.size() >= 1 && data.receiptRef.size() <= 100 &&
+             data.exclusiveNote is string && data.exclusiveNote.size() >= 4 && data.exclusiveNote.size() <= 300 &&
+             data.entryDate is string && data.entryDate.size() >= 4 && data.entryDate.size() <= 40 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupplier(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 160 &&
+             data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 160 &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.totalRequiredEgp is number && data.totalRequiredEgp >= 0 &&
+             data.totalPaidEgp is number && data.totalPaidEgp >= 0 &&
+             data.paymentTerms is string && data.paymentTerms.size() >= 1 && data.paymentTerms.size() <= 60 &&
+             data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPurchaseOrder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.poNumber is string && data.poNumber.size() >= 1 && data.poNumber.size() <= 64 &&
+             data.supplierId is string && data.supplierId.size() >= 1 && data.supplierId.size() <= 128 &&
+             data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 160 &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.totalAmountEgp is number && data.totalAmountEgp >= 0 &&
+             data.paidAmountEgp is number && data.paidAmountEgp >= 0 &&
+             data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60 &&
+             data.receiptRef is string && data.receiptRef.size() >= 1 && data.receiptRef.size() <= 100 &&
+             data.incentivePerPartnerEgp is number && data.incentivePerPartnerEgp >= 0 && data.incentivePerPartnerEgp <= 2000 &&
+             data.status in ['ORDERED', 'PARTIAL_PAID', 'PAID', 'RECEIVED'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMarketplaceRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.platform in ['AMAZON', 'NOON', 'JUMIA'] &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.recordType in ['CHANNEL_SUMMARY', 'ORDER_SYNC', 'RECONCILIATION_ALERT', 'SAFE_T_CLAIM'] &&
+             data.externalRef is string && data.externalRef.size() >= 1 && data.externalRef.size() <= 100 &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.grossSalesEgp is number &&
+             data.statementNetEgp is number &&
+             data.ordersCount is int && data.ordersCount >= 0 &&
+             data.returnedUnits is int && data.returnedUnits >= 0 &&
+             data.syncStatus in ['SYNCED', 'PENDING_SYNC', 'ALERT'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHrEmployee(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 120 &&
+             data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120 &&
+             data.roleLevel is int && data.roleLevel >= 1 && data.roleLevel <= 8 &&
+             data.jobTitleAr is string && data.jobTitleAr.size() >= 1 && data.jobTitleAr.size() <= 120 &&
+             data.jobTitleEn is string && data.jobTitleEn.size() >= 1 && data.jobTitleEn.size() <= 120 &&
+             isValidWarehouse(data.warehouseId) &&
+             data.baseSalaryEgp is number && data.baseSalaryEgp >= 0 &&
+             data.attendanceAllowanceEgp is number && data.attendanceAllowanceEgp >= 0 &&
+             data.transportAllowanceEgp is number && data.transportAllowanceEgp >= 0 &&
+             data.absencesCount is int && data.absencesCount >= 0 && data.absencesCount <= 31 &&
+             data.lateCount is int && data.lateCount >= 0 && data.lateCount <= 31 &&
+             data.kpiScore is number && data.kpiScore >= 0 && data.kpiScore <= 100 &&
+             data.salarySource == 'SALARY_ACCOUNT' &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHrAttendance(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128 &&
+             data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120 &&
+             data.shiftDate is string && data.shiftDate.size() >= 4 && data.shiftDate.size() <= 40 &&
+             data.checkInTime is string && data.checkInTime.size() >= 1 && data.checkInTime.size() <= 20 &&
+             data.checkOutTime is string && data.checkOutTime.size() >= 1 && data.checkOutTime.size() <= 20 &&
+             data.status in ['PRESENT', 'LATE', 'ABSENT', 'LEAVE'] &&
+             isValidWarehouse(data.warehouseId) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCrmRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.recordCategory in ['B2B_CUSTOMER', 'MARKETPLACE_CLAIM', 'SUPPLIER_SLA', 'CIM_ACTION'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 60 &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.valueEgp is number && data.valueEgp >= 0 &&
+             data.recommendedAction is string && data.recommendedAction.size() >= 1 && data.recommendedAction.size() <= 400 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorklogEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.module is string && data.module.size() >= 1 && data.module.size() <= 60 &&
+             data.actionTitle is string && data.actionTitle.size() >= 1 && data.actionTitle.size() <= 160 &&
+             data.details is string && data.details.size() >= 1 && data.details.size() <= 500 &&
+             isValidWarehouse(data.warehouseId) &&
+             isValidAccount(data.accountId) &&
+             isValidAccountForWarehouse(data.warehouseId, data.accountId) &&
+             data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40 &&
+             data.integrityCheckPassed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'activeRole', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'preferredLanguage', 'activeRole', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredLanguage', 'activeRole', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /inventory_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'sku', 'nameAr', 'nameEn', 'familyGroup', 'warehouseId', 'accountId', 'systemQty', 'physicalQty', 'minThreshold', 'costEgp', 'amazonPriceEgp', 'noonPriceEgp', 'jumiaPriceEgp', 'channelSyncStatus', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sku', 'nameAr', 'nameEn', 'familyGroup', 'warehouseId', 'accountId', 'systemQty', 'physicalQty', 'minThreshold', 'costEgp', 'amazonPriceEgp', 'noonPriceEgp', 'jumiaPriceEgp', 'channelSyncStatus', 'active', 'asin', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidInventoryItem(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidInventoryItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nameAr', 'nameEn', 'familyGroup', 'systemQty', 'physicalQty', 'minThreshold', 'costEgp', 'amazonPriceEgp', 'noonPriceEgp', 'jumiaPriceEgp', 'channelSyncStatus', 'active', 'asin', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /stock_movements/{movementId} {
+        allow get: if isOwner(userId) && isValidId(movementId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         incoming().keys().hasAll(['userId', 'itemId', 'sku', 'itemNameAr', 'itemNameEn', 'warehouseId', 'accountId', 'movementType', 'qty', 'preLogged', 'returnClassification', 'referenceNo', 'platform', 'performedBy', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemId', 'sku', 'itemNameAr', 'itemNameEn', 'warehouseId', 'accountId', 'movementType', 'qty', 'preLogged', 'returnClassification', 'referenceNo', 'platform', 'performedBy', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidStockMovement(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStockMovement(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['returnClassification', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(movementId);
+      }
+
+      match /custody_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'warehouseId', 'accountId', 'entryType', 'category', 'itemTitle', 'amountEgp', 'transferFeeEgp', 'outbound', 'receiptRef', 'exclusiveNote', 'entryDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'warehouseId', 'accountId', 'entryType', 'category', 'itemTitle', 'amountEgp', 'transferFeeEgp', 'outbound', 'receiptRef', 'exclusiveNote', 'entryDate', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidCustodyEntry(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCustodyEntry(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['receiptRef', 'exclusiveNote', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isOwner(userId) && isValidId(supplierId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(supplierId) &&
+                         incoming().keys().hasAll(['userId', 'nameAr', 'nameEn', 'warehouseId', 'accountId', 'totalRequiredEgp', 'totalPaidEgp', 'paymentTerms', 'phone', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'nameAr', 'nameEn', 'warehouseId', 'accountId', 'totalRequiredEgp', 'totalPaidEgp', 'paymentTerms', 'phone', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSupplier(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(supplierId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSupplier(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['totalRequiredEgp', 'totalPaidEgp', 'paymentTerms', 'phone', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(supplierId);
+      }
+
+      match /purchase_orders/{poId} {
+        allow get: if isOwner(userId) && isValidId(poId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(poId) &&
+                         incoming().keys().hasAll(['userId', 'poNumber', 'supplierId', 'supplierName', 'warehouseId', 'accountId', 'totalAmountEgp', 'paidAmountEgp', 'paymentMethod', 'receiptRef', 'incentivePerPartnerEgp', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'poNumber', 'supplierId', 'supplierName', 'warehouseId', 'accountId', 'totalAmountEgp', 'paidAmountEgp', 'paymentMethod', 'receiptRef', 'incentivePerPartnerEgp', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidPurchaseOrder(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(poId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPurchaseOrder(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['paidAmountEgp', 'paymentMethod', 'receiptRef', 'incentivePerPartnerEgp', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(poId);
+      }
+
+      match /marketplace_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll(['userId', 'platform', 'warehouseId', 'accountId', 'recordType', 'externalRef', 'sku', 'title', 'grossSalesEgp', 'statementNetEgp', 'ordersCount', 'returnedUnits', 'syncStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'platform', 'warehouseId', 'accountId', 'recordType', 'externalRef', 'sku', 'title', 'grossSalesEgp', 'statementNetEgp', 'ordersCount', 'returnedUnits', 'syncStatus', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidMarketplaceRecord(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMarketplaceRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['grossSalesEgp', 'statementNetEgp', 'ordersCount', 'returnedUnits', 'syncStatus', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /hr_employees/{employeeId} {
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().keys().hasAll(['userId', 'nameAr', 'nameEn', 'roleLevel', 'jobTitleAr', 'jobTitleEn', 'warehouseId', 'baseSalaryEgp', 'attendanceAllowanceEgp', 'transportAllowanceEgp', 'absencesCount', 'lateCount', 'kpiScore', 'salarySource', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'nameAr', 'nameEn', 'roleLevel', 'jobTitleAr', 'jobTitleEn', 'warehouseId', 'baseSalaryEgp', 'attendanceAllowanceEgp', 'transportAllowanceEgp', 'absencesCount', 'lateCount', 'kpiScore', 'salarySource', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidHrEmployee(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidHrEmployee(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['roleLevel', 'jobTitleAr', 'jobTitleEn', 'baseSalaryEgp', 'attendanceAllowanceEgp', 'transportAllowanceEgp', 'absencesCount', 'lateCount', 'kpiScore', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      match /hr_attendance/{attendanceId} {
+        allow get: if isOwner(userId) && isValidId(attendanceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(attendanceId) &&
+                         incoming().keys().hasAll(['userId', 'employeeId', 'employeeName', 'shiftDate', 'checkInTime', 'checkOutTime', 'status', 'warehouseId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'employeeId', 'employeeName', 'shiftDate', 'checkInTime', 'checkOutTime', 'status', 'warehouseId', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidHrAttendance(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(attendanceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidHrAttendance(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['checkOutTime', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(attendanceId);
+      }
+
+      match /crm_records/{crmId} {
+        allow get: if isOwner(userId) && isValidId(crmId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(crmId) &&
+                         incoming().keys().hasAll(['userId', 'recordCategory', 'title', 'channel', 'warehouseId', 'accountId', 'priority', 'status', 'valueEgp', 'recommendedAction', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'recordCategory', 'title', 'channel', 'warehouseId', 'accountId', 'priority', 'status', 'valueEgp', 'recommendedAction', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidCrmRecord(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(crmId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCrmRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'status', 'valueEgp', 'recommendedAction', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(crmId);
+      }
+
+      match /worklog/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'module', 'actionTitle', 'details', 'warehouseId', 'accountId', 'actorRole', 'integrityCheckPassed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'module', 'actionTitle', 'details', 'warehouseId', 'accountId', 'actorRole', 'integrityCheckPassed', 'createdAt', 'updatedAt']) &&
+                         isValidWorklogEntry(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Shahbandar",
+  "description": "Bilingual Arabic/English warehouse ERP connecting accounting, HR, purchasing, Amazon/Noon/Jumia marketplaces, and CIM optimization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

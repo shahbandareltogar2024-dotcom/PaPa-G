@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and bilingual ERP preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["ar", "en"] },
+        "activeRole": { "type": "string", "enum": ["ADMIN", "WAREHOUSE", "TREASURY", "PURCHASING", "PACKAGING"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "activeRole", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Bilingual warehouse SKU strictly isolated by warehouse and account",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sku": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "familyGroup": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "systemQty": { "type": "integer" },
+        "physicalQty": { "type": "integer" },
+        "minThreshold": { "type": "integer" },
+        "costEgp": { "type": "number" },
+        "amazonPriceEgp": { "type": "number" },
+        "noonPriceEgp": { "type": "number" },
+        "jumiaPriceEgp": { "type": "number" },
+        "channelSyncStatus": { "type": "string" },
+        "active": { "type": "boolean" },
+        "asin": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sku", "nameAr", "nameEn", "familyGroup", "warehouseId", "accountId", "systemQty", "physicalQty", "minThreshold", "costEgp", "amazonPriceEgp", "noonPriceEgp", "jumiaPriceEgp", "channelSyncStatus", "active", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Pre-logged stock movement and return triage record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "sku": { "type": "string" },
+        "itemNameAr": { "type": "string" },
+        "itemNameEn": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "movementType": { "type": "string", "enum": ["IN", "OUT", "TRANSFER", "RETURN"] },
+        "qty": { "type": "integer" },
+        "preLogged": { "type": "boolean" },
+        "returnClassification": { "type": "string", "enum": ["NONE", "RESELLABLE", "DAMAGED", "NEEDS_ASSEMBLY"] },
+        "referenceNo": { "type": "string" },
+        "platform": { "type": "string" },
+        "performedBy": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "sku", "itemNameAr", "itemNameEn", "warehouseId", "accountId", "movementType", "qty", "preLogged", "returnClassification", "referenceNo", "platform", "performedBy", "createdAt", "updatedAt"]
+    },
+    "CustodyEntry": {
+      "title": "CustodyEntry",
+      "description": "Isolated entity custody ledger entry and InstaPay transfer fee",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "entryType": { "type": "string", "enum": ["FUNDING", "ADDITION", "SETTLEMENT", "TRANSFER_FEE"] },
+        "category": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "amountEgp": { "type": "number" },
+        "transferFeeEgp": { "type": "number" },
+        "outbound": { "type": "boolean" },
+        "receiptRef": { "type": "string" },
+        "exclusiveNote": { "type": "string" },
+        "entryDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "warehouseId", "accountId", "entryType", "category", "itemTitle", "amountEgp", "transferFeeEgp", "outbound", "receiptRef", "exclusiveNote", "entryDate", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier card with required, paid, and remaining balances",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "totalRequiredEgp": { "type": "number" },
+        "totalPaidEgp": { "type": "number" },
+        "paymentTerms": { "type": "string" },
+        "phone": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nameAr", "nameEn", "warehouseId", "accountId", "totalRequiredEgp", "totalPaidEgp", "paymentTerms", "phone", "createdAt", "updatedAt"]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "Purchase order and partner incentive tier payment record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "poNumber": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "totalAmountEgp": { "type": "number" },
+        "paidAmountEgp": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "receiptRef": { "type": "string" },
+        "incentivePerPartnerEgp": { "type": "number" },
+        "status": { "type": "string", "enum": ["ORDERED", "PARTIAL_PAID", "PAID", "RECEIVED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "poNumber", "supplierId", "supplierName", "warehouseId", "accountId", "totalAmountEgp", "paidAmountEgp", "paymentMethod", "receiptRef", "incentivePerPartnerEgp", "status", "createdAt", "updatedAt"]
+    },
+    "MarketplaceRecord": {
+      "title": "MarketplaceRecord",
+      "description": "Real-time Amazon, Noon, and Jumia sync and reconciliation records",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "platform": { "type": "string", "enum": ["AMAZON", "NOON", "JUMIA"] },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "recordType": { "type": "string", "enum": ["CHANNEL_SUMMARY", "ORDER_SYNC", "RECONCILIATION_ALERT", "SAFE_T_CLAIM"] },
+        "externalRef": { "type": "string" },
+        "sku": { "type": "string" },
+        "title": { "type": "string" },
+        "grossSalesEgp": { "type": "number" },
+        "statementNetEgp": { "type": "number" },
+        "ordersCount": { "type": "integer" },
+        "returnedUnits": { "type": "integer" },
+        "syncStatus": { "type": "string", "enum": ["SYNCED", "PENDING_SYNC", "ALERT"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "platform", "warehouseId", "accountId", "recordType", "externalRef", "sku", "title", "grossSalesEgp", "statementNetEgp", "ordersCount", "returnedUnits", "syncStatus", "createdAt", "updatedAt"]
+    },
+    "HrEmployee": {
+      "title": "HrEmployee",
+      "description": "HR handbook staff member with 8-level grade, salary components, and KPI score",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "roleLevel": { "type": "integer" },
+        "jobTitleAr": { "type": "string" },
+        "jobTitleEn": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "baseSalaryEgp": { "type": "number" },
+        "attendanceAllowanceEgp": { "type": "number" },
+        "transportAllowanceEgp": { "type": "number" },
+        "absencesCount": { "type": "integer" },
+        "lateCount": { "type": "integer" },
+        "kpiScore": { "type": "number" },
+        "salarySource": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nameAr", "nameEn", "roleLevel", "jobTitleAr", "jobTitleEn", "warehouseId", "baseSalaryEgp", "attendanceAllowanceEgp", "transportAllowanceEgp", "absencesCount", "lateCount", "kpiScore", "salarySource", "createdAt", "updatedAt"]
+    },
+    "HrAttendance": {
+      "title": "HrAttendance",
+      "description": "Daily warehouse shift attendance record (07:30 - 16:00)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "shiftDate": { "type": "string" },
+        "checkInTime": { "type": "string" },
+        "checkOutTime": { "type": "string" },
+        "status": { "type": "string", "enum": ["PRESENT", "LATE", "ABSENT", "LEAVE"] },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeId", "employeeName", "shiftDate", "checkInTime", "checkOutTime", "status", "warehouseId", "createdAt", "updatedAt"]
+    },
+    "CrmRecord": {
+      "title": "CrmRecord",
+      "description": "CIM / CRM customer, claim, and supplier SLA item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "recordCategory": { "type": "string", "enum": ["B2B_CUSTOMER", "MARKETPLACE_CLAIM", "SUPPLIER_SLA", "CIM_ACTION"] },
+        "title": { "type": "string" },
+        "channel": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "valueEgp": { "type": "number" },
+        "recommendedAction": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "recordCategory", "title", "channel", "warehouseId", "accountId", "priority", "status", "valueEgp", "recommendedAction", "createdAt", "updatedAt"]
+    },
+    "WorklogEntry": {
+      "title": "WorklogEntry",
+      "description": "Immutable operational audit worklog and integrity check record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "module": { "type": "string" },
+        "actionTitle": { "type": "string" },
+        "details": { "type": "string" },
+        "warehouseId": { "type": "string", "enum": ["WH12", "WH37"] },
+        "accountId": { "type": "string", "enum": ["SHAHBANDAR", "FLEX_12", "ULTIMATE_SUPPLY", "MRKT4D", "B_DAS"] },
+        "actorRole": { "type": "string" },
+        "integrityCheckPassed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "module", "actionTitle", "details", "warehouseId", "accountId", "actorRole", "integrityCheckPassed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User workspace profile" },
+    "/users/{userId}/inventory_items/{itemId}": { "schema": { "$ref": "#/entities/InventoryItem" }, "description": "Warehouse inventory SKUs" },
+    "/users/{userId}/stock_movements/{movementId}": { "schema": { "$ref": "#/entities/StockMovement" }, "description": "Pre-logged stock movements" },
+    "/users/{userId}/custody_entries/{entryId}": { "schema": { "$ref": "#/entities/CustodyEntry" }, "description": "Isolated entity custody ledger" },
+    "/users/{userId}/suppliers/{supplierId}": { "schema": { "$ref": "#/entities/Supplier" }, "description": "Suppliers and balances" },
+    "/users/{userId}/purchase_orders/{poId}": { "schema": { "$ref": "#/entities/PurchaseOrder" }, "description": "Purchase orders and partner incentives" },
+    "/users/{userId}/marketplace_records/{recordId}": { "schema": { "$ref": "#/entities/MarketplaceRecord" }, "description": "Amazon, Noon, Jumia sync and reconciliation" },
+    "/users/{userId}/hr_employees/{employeeId}": { "schema": { "$ref": "#/entities/HrEmployee" }, "description": "HR employees and KPIs" },
+    "/users/{userId}/hr_attendance/{attendanceId}": { "schema": { "$ref": "#/entities/HrAttendance" }, "description": "Daily HR shift attendance" },
+    "/users/{userId}/crm_records/{crmId}": { "schema": { "$ref": "#/entities/CrmRecord" }, "description": "CRM and CIM action items" },
+    "/users/{userId}/worklog/{logId}": { "schema": { "$ref": "#/entities/WorklogEntry" }, "description": "Audit worklog and integrity check" }
+  }
+}
